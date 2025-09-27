@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculadora Tributária - Aluguéis | Nexus Contabilidade</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {font-family: Arial, sans-serif; background: #f5f7fa; margin: 0; padding: 0;}
+    header {background: #0B2B55; color: #fff; text-align: center; padding: 20px;}
+    main {max-width: 800px; margin: 20px auto; padding: 20px; background: #fff; border-radius: 10px;}
+    label {display: block; margin-top: 15px; font-weight: bold;}
+    input {width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px;}
+    button {margin-top: 20px; width: 100%; padding: 12px; border: none; border-radius: 8px; background: #0B2B55; color: #fff; font-size: 1rem; cursor: pointer;}
+    button:hover {background: #1E4E8C;}
+    .result {margin-top: 20px; padding: 15px; background: #eef5ff; border-radius: 8px;}
+    footer {margin-top: 20px; text-align: center; background: #0B2B55; color: #fff; padding: 15px;}
+    a.whatsapp {display:block; text-align:center; margin-top:15px; padding:12px; background:#25D366; color:#fff; border-radius:8px; text-decoration:none; font-weight:bold;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nexus Contabilidade — Calculadora de Aluguéis (PF)</h1>
+    <p>Comparativo: Antes x Depois da Reforma Tributária</p>
+  </header>
+
+  <main>
+    <label for="aluguel">Valor do aluguel mensal (R$):</label>
+    <input type="number" id="aluguel" placeholder="Ex: 5000">
+    <label for="imoveis">Quantidade de imóveis alugados:</label>
+    <input type="number" id="imoveis" placeholder="Ex: 3">
+    <button onclick="calcular()">Calcular</button>
+    <a class="whatsapp" href="https://wa.me/5583988131677" target="_blank">💬 Tirar dúvidas no WhatsApp</a>
+
+    <div class="result" id="resultado">Preencha os campos e clique em Calcular.</div>
+    <canvas id="chart" style="margin-top:20px;max-height:300px;"></canvas>
+  </main>
+
+  <footer>
+    <p>📞 Telefone: (83) 98813-1677 | 📲 Instagram: @nexuscontabilidadetech</p>
+    <p>© 2025 Nexus Contabilidade</p>
+  </footer>
+
+  <script>
+    const fmt = (n) => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    const pct = (n) => (n*100).toFixed(1).replace('.',',') + '%';
+
+    function irpfMensal(valorMensal){
+      const bases=[
+        {lim:2112.00, aliq:0.00, ded:0.00},
+        {lim:2826.65, aliq:0.075, ded:158.40},
+        {lim:3751.05, aliq:0.15, ded:370.40},
+        {lim:4664.68, aliq:0.225, ded:651.73},
+        {lim:Infinity, aliq:0.275, ded:884.96},
+      ];
+      let faixa; for(const b of bases){ if(valorMensal<=b.lim){faixa=b;break;} }
+      return Math.max(0, valorMensal*faixa.aliq - faixa.ded);
+    }
+
+    let chart;
+    function calcular(){
+      const aluguel=parseFloat(document.getElementById("aluguel").value);
+      const imoveis=parseInt(document.getElementById("imoveis").value);
+      const res=document.getElementById("resultado");
+
+      if(isNaN(aluguel)||isNaN(imoveis)||aluguel<=0||imoveis<=0){
+        res.innerHTML="<p style='color:red'>Preencha todos os campos corretamente!</p>"; 
+        if(chart){chart.destroy();}
+        return;
+      }
+
+      const receitaAnual=aluguel*12;
+      const irAnual=irpfMensal(aluguel)*12;
+      const antes_total=irAnual;
+
+      const triggerIBS=(receitaAnual>240000)||(imoveis>3);
+      const ibs=triggerIBS?receitaAnual*0.25:0;
+      const depois_total=irAnual+ibs;
+
+      res.innerHTML=`
+        <h3>Resultado:</h3>
+        <p><b>Receita Anual:</b> ${fmt(receitaAnual)}</p>
+        <p><b>Antes da Reforma:</b> IRPF = ${fmt(irAnual)} (efetivo: ${pct(irAnual/receitaAnual)})</p>
+        <p><b>Depois da Reforma:</b> IRPF = ${fmt(irAnual)} + IBS/CBS = ${fmt(ibs)}<br>
+        <b>Total:</b> ${fmt(depois_total)} (efetivo: ${pct(depois_total/receitaAnual)})</p>
+      `;
+
+      const ctx=document.getElementById("chart").getContext("2d");
+      if(chart){chart.destroy();}
+      chart=new Chart(ctx,{type:"bar",data:{
+        labels:["Antes","Depois"],
+        datasets:[{label:"Imposto (R$)",data:[antes_total,depois_total],backgroundColor:["#1E4E8C","#E74C3C"]}]
+      },options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+    }
+  </script>
+</body>
+</html>
